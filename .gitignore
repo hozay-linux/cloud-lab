@@ -1,0 +1,15 @@
+# Terraform state & local provider binaries
+**/.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+
+# Python virtual environment & cache
+**/.venv/
+**/__pycache__/
+*.pyc
+
+# Secrets & credentials
+*.pem
+*.csv
+.env
