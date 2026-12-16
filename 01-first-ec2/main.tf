@@ -12,7 +12,8 @@ provider "aws" {
 }
 
 variable "my_ip" {
-  type = string
+  type        = string
+  description = "Operator public IPv4 address for restricted SSH ingress"
 }
 
 data "aws_ami" "ubuntu" {
@@ -25,7 +26,6 @@ data "aws_ami" "ubuntu" {
   }
 }
 
-# Upload your local SSH public key to AWS
 resource "aws_key_pair" "arch_key" {
   key_name   = "jose-arch-key"
   public_key = file("~/.ssh/id_ed25519.pub")
@@ -33,9 +33,10 @@ resource "aws_key_pair" "arch_key" {
 
 resource "aws_security_group" "homelab_ssh" {
   name        = "homelab-ssh-only"
-  description = "Allow SSH only from my home IP"
+  description = "Allow SSH only from operator IPv4 CIDR"
 
   ingress {
+    description = "Restricted SSH access"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
@@ -43,6 +44,7 @@ resource "aws_security_group" "homelab_ssh" {
   }
 
   egress {
+    description = "Allow outbound HTTPS/package updates"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -55,8 +57,24 @@ resource "aws_instance" "lab_server" {
   instance_type          = "t3.micro"
   key_name               = aws_key_pair.arch_key.key_name
   vpc_security_group_ids = [aws_security_group.homelab_ssh.id]
+  ebs_optimized          = true
+  monitoring             = true
 
-  # Cloud-init startup script: updates OS and installs Docker on boot
+  # Enforce IMDSv2 to prevent SSRF metadata credential theft
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  # Encrypt root EBS volume at rest
+  root_block_device {
+    volume_type           = "gp3"
+    volume_size           = 8
+    encrypted             = true
+    delete_on_termination = true
+  }
+
   user_data = <<-EOT
     #!/bin/bash
     apt-get update -y
@@ -66,7 +84,9 @@ resource "aws_instance" "lab_server" {
   EOT
 
   tags = {
-    Name = "Cloud-Homelab-Node"
+    Name        = "Cloud-Homelab-Node"
+    Environment = "Lab"
+    ManagedBy   = "Terraform"
   }
 }
 

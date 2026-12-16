@@ -61,4 +61,3 @@ jobs:
         with:
           directory: 01-first-ec2
           framework: terraform
-          soft_fail: true
