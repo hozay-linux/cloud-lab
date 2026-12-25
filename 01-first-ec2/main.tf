@@ -49,12 +49,21 @@ resource "aws_security_group" "homelab_ssh" {
   }
 
   egress {
-    description = "Allow outbound HTTPS/package updates"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
+    description = "HTTPS out"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
+
+  egress {
+    description = "HTTP out for Ubuntu updates"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
 }
 
 resource "aws_instance" "lab_server" {
@@ -64,6 +73,7 @@ resource "aws_instance" "lab_server" {
   vpc_security_group_ids = [aws_security_group.homelab_ssh.id]
   ebs_optimized          = true
   monitoring             = true
+# checkov:skip=CKV2_AWS_41: This lab server never calls AWS, so it gets no role at all.
 
   # Enforce IMDSv2 to prevent SSRF metadata credential theft
   metadata_options {
