@@ -73,7 +73,8 @@ resource "aws_instance" "lab_server" {
   vpc_security_group_ids = [aws_security_group.homelab_ssh.id]
   ebs_optimized          = true
   monitoring             = true
-# checkov:skip=CKV2_AWS_41: This lab server never calls AWS, so it gets no role at all.
+
+  # checkov:skip=CKV2_AWS_41: This lab server never calls AWS, so it gets no role at all.
 
   # Enforce IMDSv2 to prevent SSRF metadata credential theft
   metadata_options {
