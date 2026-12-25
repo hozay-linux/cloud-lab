@@ -16,6 +16,11 @@ variable "my_ip" {
   description = "Operator public IPv4 address for restricted SSH ingress"
 }
 
+variable "ssh_public_key" {
+  type        = string
+  description = "Text of the public SSH key"
+}
+
 data "aws_ami" "ubuntu" {
   most_recent = true
   owners      = ["099720109477"]
@@ -28,7 +33,7 @@ data "aws_ami" "ubuntu" {
 
 resource "aws_key_pair" "arch_key" {
   key_name   = "jose-arch-key"
-  public_key = file("~/.ssh/id_ed25519.pub")
+  public_key = var.ssh_public_key
 }
 
 resource "aws_security_group" "homelab_ssh" {
