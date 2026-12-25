@@ -38,7 +38,8 @@ def audit_security_groups(ec2):
             from_p = rule.get("FromPort")
             to_p = rule.get("ToPort")
             if from_p is None or to_p is None:
-                continue
+                from_p = 0
+                to_p = 65535
 
             for ip_range in rule.get("IpRanges", []):
                 if ip_range.get("CidrIp") == "0.0.0.0/0":
@@ -49,6 +50,17 @@ def audit_security_groups(ec2):
                                 f"(port {port}) to 0.0.0.0/0!"
                             )
                             findings += 1
+                        
+            for ip_range in rule.get("Ipv6Ranges", []):
+                            if ip_range.get("CidrIpv6") == "::/0":
+                                for port, service in SENSITIVE_PORTS.items():
+                                    if from_p <= port <= to_p:
+                                        print(
+                                            f"[HIGH RISK] SG '{sg_name}' ({sg_id}) exposes {service} "
+                                            f"(port {port}) to ::/0!"
+                                        )
+                                        findings += 1
+
 
     if findings == 0:
         print("[OK] No Security Groups expose SSH/RDP to the public internet.")
